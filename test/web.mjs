@@ -247,8 +247,9 @@ async function switchSession() {
   await page.getByRole('button', { name: /选择模型/ }).click()
   await page.locator('[data-model-id="offline"]:visible').nth(1).click()
   await page.getByText('备用测试模型', { exact: true }).first().click()
-  await page.keyboard.press('Escape')
-  await page.locator('[data-model-id="alt"]:visible').first().waitFor()
+  // The menu and the trigger can both show the new label before DSH finishes
+  // switching models and restores focus to the trigger.
+  await page.locator('button[aria-haspopup="menu"][aria-expanded="false"][aria-busy="false"] [data-model-id="alt"]').waitFor()
   await editor().click()
   await page.keyboard.insertText('再加一条')
   await ghost().waitFor()
@@ -348,11 +349,27 @@ async function wrapCompletion() {
   const full = '测试用例'.repeat(15)
   const resize = async narrow => {
     await page.setViewportSize({ width: narrow ? 320 : 1280, height: 844 })
-    await page.waitForFunction(({ full, narrow }) => {
+    // Require a stable editor width and preview across animation frames.
+    // Read the attribute and its rendered CSS together before accepting with Tab.
+    const last = await page.evaluateHandle(() => ({}))
+    const frame = await page.waitForFunction(({ full, narrow, last }) => {
       const input = document.querySelector('[data-composer-input]')
       const preview = input?.getAttribute('data-input-prediction-ghost')
-      return preview && (narrow ? preview.length < full.length && full.startsWith(preview) : preview === full)
-    }, { full, narrow })
+      const width = input?.getBoundingClientRect().width
+      if (!preview || preview !== last.preview || width !== last.width) {
+        Object.assign(last, { preview, width, frames: 0 })
+        return false
+      }
+      if (++last.frames < 2) return false
+      if (narrow ? preview.length >= full.length || !full.startsWith(preview) : preview !== full) return false
+      return { preview, content: getComputedStyle(input.querySelector('p:last-child'), '::after').content }
+    }, { full, narrow, last })
+    const snapshot = await frame.jsonValue()
+    await frame.dispose()
+    await last.dispose()
+    assert.ok(snapshot?.preview)
+    assert.equal(snapshot.content, JSON.stringify(snapshot.preview))
+    return snapshot.preview
   }
   await page.setViewportSize({ width: 1280, height: 844 })
   await editor().click()
@@ -360,10 +377,7 @@ async function wrapCompletion() {
   await resize(false)
   await resize(true)
   await resize(false)
-  await resize(true)
-  const shown = await editor().getAttribute('data-input-prediction-ghost')
-  assert.equal(await editor().locator('p:last-child').evaluate(p => getComputedStyle(p, '::after').content),
-    JSON.stringify(shown))
+  const shown = await resize(true)
   await shot('narrow-wrap')
   await page.keyboard.press('Tab')
   assert.equal(await editor().innerText(), draft + shown)

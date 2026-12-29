@@ -120,7 +120,9 @@ jobs:
           sums=$(sha256sum SHA256SUMS | cut -d ' ' -f 1)
           notes="$RUNNER_TEMP/notes.md"
           {
-            echo '在 DSH 0.4.0-rc.1 Web 中输入时，按 **Tab** 接受灰字续写，按 **Esc** 隐藏提示。助手回复后，点击推荐会立即发送。'
+            echo '支持 DSH Web 0.4.0-rc.1 和 0.4.0-rc.2。修复切换模型或快速切回原模型时，因旧模型状态延迟到达而多发推荐请求的问题。'
+            echo
+            echo '输入时按 **Tab** 接受灰字续写，按 **Esc** 隐藏提示。助手回复后，点击推荐会立即发送。'
             echo
             echo '使用 Codex 订阅提供的 GPT 模型并开启其输入预测时，空草稿由 Codex 提示，按 Tab 只填入草稿。开始打字或修改建议后，本插件再提供续写。'
             echo

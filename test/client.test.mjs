@@ -529,6 +529,101 @@ test('Codex preference, model and slot changes transfer ownership of empty-draft
   assert.equal(f.preference.size, 0)
 })
 
+test('a settled model switch waits for the projected provider before restarting suggestions', async t => {
+  const late = Promise.withResolvers()
+  const f = mount(t, { draft: '', codex: 'on', handlers: { suggest: () => late.promise } })
+  await f.advance(321)
+  const target = { provider: 'openai-codex', model: 'gpt-test' }
+  f.directory.patch({ status: 'selecting', pending: target })
+  assert.equal(f.requests('suggest')[0].signal.aborted, true)
+  f.directory.patch({ status: 'ready', pending: null })
+  f.directory.patch({ status: 'loading' })
+  f.directory.patch({ status: 'ready' })
+  late.resolve(choices('旧建议'))
+  await f.advance(5_000)
+  assert.equal(f.requests('suggest').length, 1)
+  assert.equal(f.present, null)
+  f.directory.patch({ current: target })
+  await f.advance(1_000)
+  assert.equal(f.requests('suggest').length, 1)
+  f.handlers.suggest = () => choices('新建议')
+  f.preference.patch({ composerPredictions: 'off' })
+  await f.advance(321)
+  assert.deepEqual([...f.present.items], ['新建议'])
+  f.preference.patch({ composerPredictions: 'on' })
+  await f.advance()
+  assert.equal(f.present, null)
+})
+
+test('a newer model selection supersedes earlier projections without resuming the old draft request', async t => {
+  const f = mount(t)
+  const first = { provider: 'test', model: 'second' }
+  const last = { provider: 'test', model: 'third' }
+  for (const pending of [first, last]) {
+    f.directory.patch({ status: 'selecting', pending })
+    f.directory.patch({ status: 'ready', pending: null })
+    await f.advance(1_000)
+  }
+  f.directory.patch({ current: first })
+  f.draft('继续输入')
+  await f.advance(1_000)
+  assert.equal(f.requests('predict').length, 0)
+  f.directory.patch({ current: { ...last, reasoningEffort: 'medium' } })
+  await f.advance(321)
+  assert.equal(f.requests('predict').length, 1)
+  assert.equal(f.ghost(), '结果')
+})
+
+test('reselecting the original provider ignores a late intermediate route and keeps the final route usable', async t => {
+  for (const delayed of [true, false]) {
+    const f = mount(t, { draft: '', provider: 'openai-codex', codex: 'on' })
+    const original = f.directory.getSnapshot().current
+    const other = { ...original, provider: 'other' }
+    for (const pending of [other, original]) {
+      f.directory.patch({ status: 'selecting', pending })
+      f.directory.patch({ status: 'ready', pending: null })
+    }
+    // /model can reselect the visible model while both projections are still in flight.
+    if (delayed) {
+      f.directory.patch({ current: other })
+      await f.advance(2_000)
+      assert.equal(f.requests('suggest').length, 0)
+      f.directory.patch({ current: original })
+    }
+    f.draft('继续')
+    await f.advance(321)
+    assert.equal(f.ghost(), '结果')
+    f.draft('')
+    f.directory.patch({ status: 'selecting', pending: other })
+    f.directory.patch({ status: 'ready', pending: null, current: other })
+    await f.advance(321)
+    assert.equal(f.requests('suggest').length, 1)
+  }
+})
+
+test('failed, reset and superseded selections and changes to effort alone do not block later input', async t => {
+  for (const outcome of ['error', 'idle', 'reset', 'remote', 'repeat', 'effort']) {
+    const f = mount(t)
+    const current = f.directory.getSnapshot().current
+    const pending = outcome === 'effort' ? { ...current, reasoningEffort: 'high' }
+      : outcome === 'repeat' ? current : { provider: 'other', model: 'gpt-test' }
+    f.directory.patch({ status: 'selecting', pending })
+    if (outcome === 'reset') f.directory.patch({ status: 'loading', pending: null, current: null })
+    if (outcome === 'error' || outcome === 'idle') f.directory.patch({ status: outcome, pending: null })
+    f.directory.patch({ status: 'ready', pending: null, current: outcome === 'remote'
+      ? { provider: 'third', model: 'new' } : current })
+    await f.advance(321)
+    assert.equal(f.ghost(), '结果', outcome)
+    f.directory.patch({ status: 'selecting', pending })
+    f.directory.patch({ current: pending })
+    await f.advance(1_000)
+    assert.equal(f.ghost(), undefined, outcome)
+    f.directory.patch({ status: 'ready', pending: null })
+    await f.advance(1_000)
+    assert.equal(f.ghost(), '结果', outcome)
+  }
+})
+
 test('Codex Tab and button acceptance do not trigger another request until a user edit', async t => {
   for (const action of ['Tab', 'click']) {
     const f = mount(t, { draft: '', provider: 'openai-codex', codex: 'on' })

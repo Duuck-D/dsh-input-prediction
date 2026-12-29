@@ -6,18 +6,20 @@ Pause while typing and press **Tab** to add the grey text to your draft. Press *
 
 Completions send your draft to the selected model before you submit it. Both features can include recent conversation text and may use quota or incur charges. Both are on by default. You can turn them off separately in the plugin settings.
 
+Switching models cancels pending predictions. If you switch back quickly, the plugin ignores delayed updates from the intermediate model to avoid requesting an extra set of follow-ups.
+
 ## Install or update
 
-This fork supports the DSH 0.4 series starting with `0.4.0-rc.1`, the version used for testing. The plugin uses the same Node.js and pnpm installation as DSH and requires no build step.
+This fork supports DSH Web 0.4 starting with `0.4.0-rc.1`, including `0.4.0-rc.2`. The plugin uses the same Node.js and pnpm installation as DSH and requires no build step.
 
-**Stable version.** Once `v0.2.1` is released, run these commands on the machine hosting DSH Web to pin that version.
+**Install or update to v0.2.2.** Run these commands on the machine hosting DSH Web. If you use an earlier release of this fork, keep the same Web profile to preserve your settings and follow-up count.
 
 ```sh
 dsh --version
-dsh plugin --profile web add github:Duuck-D/dsh-input-prediction#v0.2.1
+dsh plugin --profile web add github:Duuck-D/dsh-input-prediction#v0.2.2
 ```
 
-**Development version.** To try the plugin before the release or use the latest changes, install from the main branch.
+**Development version.** To try the latest changes, install from the main branch.
 
 ```sh
 dsh plugin --profile web add github:Duuck-D/dsh-input-prediction#main
@@ -25,7 +27,7 @@ dsh plugin --profile web add github:Duuck-D/dsh-input-prediction#main
 
 If your Web profile has a different name, replace `web` in the command. Follow any reload instructions from DSH and refresh the browser. Open **Plugins → Installed → Input prediction → Settings** in the sidebar. You can also search for `dsh-input-prediction`.
 
-**Upgrading from upstream.** If you installed `0.2.0` from npm, use one of the GitHub commands above in the same Web profile to switch to this fork’s `0.2.1`. Your feature switches and follow-up count are preserved. Both packages are named `dsh-input-prediction`. Installing by name alone selects the upstream package from npm.
+**Upgrading from upstream.** If you installed `0.2.0` from npm, use one of the GitHub commands above in the same Web profile to switch to this fork’s `0.2.2`. Your feature switches and follow-up count are preserved. Both packages are named `dsh-input-prediction`. Installing by name alone selects the upstream package from npm.
 
 **Updating a GitHub installation.** Repeating the same `#main` command can leave an older commit locked in place. Copy the desired commit’s full 40-character SHA from the [commit history](https://github.com/Duuck-D/dsh-input-prediction/commits/main). In the development command, replace `main` after `#` with that SHA and run it again. After reloading, check the version on the plugin details page.
 
@@ -33,7 +35,7 @@ If you have a local checkout, you can install an archive instead. Run the follow
 
 ```sh
 npm pack --ignore-scripts
-dsh plugin --profile web add ./dsh-input-prediction-0.2.1.tgz
+dsh plugin --profile web add ./dsh-input-prediction-0.2.2.tgz
 ```
 
 To uninstall, run `dsh plugin --profile web remove dsh-input-prediction`. Your preferences stay in place. To reinstall, run the GitHub or local archive installation command again in the same profile.
@@ -95,5 +97,11 @@ If an entry with this id already exists, merge the setting into its `config` and
 **No follow-ups?** Check that the reply has finished, the send queue is empty and `contextMessages` is greater than zero. If you use Codex, check its separate **Input predictions (Beta)** switch.
 
 Developers can run `npm test` in the repository. With DSH, pnpm and Chrome installed, run `npm ci --ignore-scripts` and `npm run test:web` to test a temporary Web profile with a mock model.
+
+To test both versions, replace the paths below with the two DSH entry points. The script checks both versions, then runs the same Web tests on each without changing your global DSH installation.
+
+```sh
+npm run test:web:compat -- /path/to/rc1/lib/bin.js /path/to/rc2/lib/bin.js
+```
 
 [MIT license](./LICENSE) · © 2026 [fishcg](https://github.com/fishcg/dsh-input-prediction)

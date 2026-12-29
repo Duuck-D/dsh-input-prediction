@@ -6,18 +6,20 @@
 
 预测会在你发送消息前把草稿和当前会话的部分正文交给所选模型，可能消耗额度或产生费用。灰字补全和回复后推荐默认都开启，可以在插件页分别关闭。
 
+切换模型时，插件会取消旧预测。即使快速切回原模型，也会忽略迟到的中间状态，避免多发一次推荐请求。
+
 ## 安装与更新
 
-支持 DSH Web 0.4 系列，最低版本和本次实测版本均为 `0.4.0-rc.1`。插件沿用 DSH 的 Node.js 和 pnpm，无需构建。
+支持 DSH Web 0.4 系列，最低版本为 `0.4.0-rc.1`，兼容 `0.4.0-rc.2`。插件沿用 DSH 的 Node.js 和 pnpm，无需构建。
 
-**安装正式版**　`v0.2.1` 发布后，在运行 DSH 的机器上执行以下命令即可固定安装此版本。
+**安装或更新到 v0.2.2**　在运行 DSH Web 的机器上执行以下命令。已安装本仓库旧版时，请沿用原来的 Web profile，保留开关和推荐条数。
 
 ```sh
 dsh --version
-dsh plugin --profile web add github:Duuck-D/dsh-input-prediction#v0.2.1
+dsh plugin --profile web add github:Duuck-D/dsh-input-prediction#v0.2.2
 ```
 
-**安装开发版**　要在正式版发布前试用，或体验最新改动，请改用主分支。
+**安装开发版**　要体验最新改动，请使用主分支。
 
 ```sh
 dsh plugin --profile web add github:Duuck-D/dsh-input-prediction#main
@@ -25,7 +27,7 @@ dsh plugin --profile web add github:Duuck-D/dsh-input-prediction#main
 
 如果使用自定义 Web profile，请替换命令中的 `web`。按 DSH 提示重新加载对应实例，刷新页面，打开侧栏 **插件 → 已安装 → 输入预测 → 设置**。也可以搜索包名 `dsh-input-prediction`。
 
-**从上游版升级**　如果已安装 npm 上的上游版 `0.2.0`，在原 Web profile 中选择上面一条 GitHub 安装命令运行，即可切换到本仓库的 `0.2.1`，保留开关和推荐条数。两者的包名都是 `dsh-input-prediction`，只写包名会安装 npm 上的上游版。
+**从上游版升级**　如果已安装 npm 上的上游版 `0.2.0`，在原 Web profile 中选择上面一条 GitHub 安装命令运行，即可切换到本仓库的 `0.2.2`，保留开关和推荐条数。两者的包名都是 `dsh-input-prediction`，只写包名会安装 npm 上的上游版。
 
 **从 GitHub 更新**　重复执行相同的 `#main` 命令可能仍会使用旧提交。请从[提交记录](https://github.com/Duuck-D/dsh-input-prediction/commits/main)复制目标提交的 40 位完整 SHA，把开发版命令中 `#` 后的 `main` 换成这串字符，再执行安装命令。重新加载后可在插件详情页核对版本号。
 
@@ -33,7 +35,7 @@ dsh plugin --profile web add github:Duuck-D/dsh-input-prediction#main
 
 ```sh
 npm pack --ignore-scripts
-dsh plugin --profile web add ./dsh-input-prediction-0.2.1.tgz
+dsh plugin --profile web add ./dsh-input-prediction-0.2.2.tgz
 ```
 
 卸载时运行 `dsh plugin --profile web remove dsh-input-prediction`，偏好文件会保留。需要重装时，在同一 profile 中再次执行 GitHub 或本地包的安装命令。
@@ -95,5 +97,11 @@ dsh plugin --profile web add ./dsh-input-prediction-0.2.1.tgz
 **为什么没有推荐？** 确认回答已经结束、没有待发送消息，且 `contextMessages` 大于 0。若使用 Codex 订阅，请检查它的「输入预测（Beta）」开关。
 
 开发者可在仓库运行 `npm test`。安装 DSH、pnpm 和 Chrome 后，运行 `npm ci --ignore-scripts` 和 `npm run test:web` 即可用临时 Web 配置和模拟模型验证。
+
+要同时验证两个版本，请将下方路径替换为各自的 DSH 入口。脚本先核对版本，再依次运行同一套 Web 测试，无需切换全局 DSH。
+
+```sh
+npm run test:web:compat -- /path/to/rc1/lib/bin.js /path/to/rc2/lib/bin.js
+```
 
 [MIT 许可](./LICENSE) · © 2026 [fishcg](https://github.com/fishcg/dsh-input-prediction)
