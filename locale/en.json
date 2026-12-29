@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Input prediction",
+    "description": "Press Tab to complete a draft or choose a follow-up after a reply. Predictions send your draft and recent conversation text to the selected model and may incur charges.",
+    "detail": "README.en.md"
+  }
+}

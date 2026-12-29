@@ -1,24 +1,32 @@
-# dsh-input-prediction —— bundle patch 层
-#
-# 只把自己插进配置树，不改动任何 DSH 本体文件。
-# 需要调参时，改这里（或改 profile 的 cordis.patch.yml 里同 id 的 override）。
+# DSH 0.4 Web 插件。在 profile 的 cordis.patch.yml 里用同 id 覆盖。
 - insert:
     - id: dsh-input-prediction
       name: dsh-input-prediction
       config:
         enabled: true
-        # provider/model 留空 = 跟随「默认模型」（agent-default-model）
+        # 默认跟随当前会话，无会话选择时跟随 DSH 默认模型。
+        # 若要固定路由，请同时填写 provider 和 model。
         provider: ''
         model: ''
-        # 补全是「续写十几个字」，不能让模型先思考（provider 默认 effort=high，
-        # 会把 maxTokens 烧光、返回空文本）。
+        # 不支持 off 时选模型声明的最低强度。没有推理选项时省略此参数。
         reasoningEffort: 'off'
+        completionEnabled: true
         maxTokens: 160
         temperature: 0.3
+        maxSuggestionChars: 60
+        # 在插件内结束首行补全，无需模型支持 stop。
+        stopAtNewline: true
+        chipsEnabled: true
+        chipCount: 3
+        chipMaxChars: 40
+        chipsMaxTokens: 320
+        chipsTemperature: 0.7
+        # 设为 0 时只用草稿，跳过依赖对话的回复后推荐。
         contextMessages: 16
         contextChars: 600
-        maxSuggestionChars: 60
         styleHint: ''
-        # 诊断日志（''=关闭，默认关）。填一个路径后，插件会把「客户端是否加载 /
-        # 每次预测 / Tab 接受 / 设置改动」写成一行行 JSON，排查问题时 tail 它即可。
+        requestTimeoutMs: 20000
+        # 偏好默认位于 $DSH_HOME/input-prediction.settings.json。
+        settingsFile: ''
+        # 可选诊断文件，只记录时间、事件、状态、耗时。
         debugLog: ''

@@ -1,256 +1,99 @@
-# dsh-input-prediction
+**中文** · [English](./README.en.md)
 
-在 DSH 的输入框上做两件事：**灰字续写**（Tab 接受）和**回复后推荐**（点一下就发）。
+# 输入预测 · DSH 0.4 Web
 
-![灰字补全：输入框里用灰字续写下一句，Tab 接受](assets/ghost-completion.png)
+写到一半时，**Tab** 把灰字补进草稿，**Esc** 隐藏提示。助手答完后，空输入框上方还会出现最多 3 条后续消息。**点击推荐会立即发送**，请先读完再点。
 
-![回复后推荐：每轮回答之后，输入框上方给出 1–3 条可一键发送的候选](assets/reply-chips.png)
+预测会在你发送消息前把草稿和当前会话的部分正文交给所选模型，可能消耗额度或产生费用。灰字补全和回复后推荐默认都开启，可以在插件页分别关闭。
 
----
+## 安装与更新
 
-## English
+支持 DSH Web 0.4 系列，最低版本和本次实测版本均为 `0.4.0-rc.1`。插件沿用 DSH 的 Node.js 和 pnpm，无需构建。
 
-A DSH plugin that predicts what you are about to type, using the current conversation and
-your own writing style as context.
+**安装正式版**　`v0.2.1` 发布后，在运行 DSH 的机器上执行以下命令即可固定安装此版本。
 
-- **Ghost completion** — while you pause in the composer, the most likely continuation of
-  your draft is rendered as grey text behind the caret. Press **Tab** to accept it; the text
-  lands in the input box as a normal, undoable edit and you can keep editing.
-- **Follow-up suggestions** — after each assistant turn, 1–3 candidate next messages appear
-  just above the input box (in the official `conversation.input.dock` slot). Click one to
-  send it directly.
-- **Settings panel** — Settings → Built-in plugins → “输入预测”: toggle ghost completion,
-  toggle suggestions, choose how many suggestions (1–3). Choices are stored in
-  `$DSH_HOME/input-prediction.settings.json` and apply immediately.
-
-### Install
-
-```bash
-# from the plugin marketplace: Settings → Plugin marketplace → search “input-prediction”
-dsh plugin --profile desktop add dsh-input-prediction
-# or straight from GitHub
-dsh plugin --profile desktop add https://github.com/fishcg/dsh-input-prediction
+```sh
+dsh --version
+dsh plugin --profile web add github:Duuck-D/dsh-input-prediction#v0.2.1
 ```
 
-Both halves hot-reload; no build step, no dependencies. Requires DSH `>= 0.2.0-rc.2`.
+**安装开发版**　要在正式版发布前试用，或体验最新改动，请改用主分支。
 
-### Configuration
-
-Everything has a working default. The most common knob: `reasoningEffort` must stay `off`
-(a completion is a dozen characters long — reasoning tokens would eat the whole budget and
-return empty text). See the Chinese section below for the full config table.
-
-### License
-
-MIT © 2026 fishcg
-
----
-
-## 它做什么
-
-两件事，都围着输入框转：
-
-1. **灰字补全** —— 在输入框里用灰字补上你接下来最可能打的那句话，按 **Tab** 接受，文字落进输入框，还能继续改。
-2. **回复后推荐** —— 每轮回答写完，在输入框**正上方**给 1–3 条你可能要发的下一条，**点一下直接发送**。
-
-```
-┌──────────────────────────────────────────────────────────┐
-│ 我想查询 example-app 应用是否正常                         │  ← 「正常」是灰字
-└──────────────────────────────────────────────────────────┘
-   ↑ 你打到这里                ↑ 模型续写的，Tab 一下就到手
-
-        ┌──────────────────────────────────────────┐
-        │ 顺便把日志级别调成 debug  然后跑一遍看看   │  ← 点一下直接发送
-        └──────────────────────────────────────────┘
-┌──────────────────────────────────────────────────────────┐
-│ 发消息或创建任务, / 调用指令, @ 文件或对话                  │
-└──────────────────────────────────────────────────────────┘
+```sh
+dsh plugin --profile web add github:Duuck-D/dsh-input-prediction#main
 ```
 
-- 灰字只画在**光标后面**，不动你的草稿；点推荐**等价于你自己打完按 Enter**（同一条提交链，可撤销地写进草稿再提交）。
-- 预测依据是**当前会话上下文** + **你平时说话的口吻**（把你最近几条消息单独喂给模型当样本）。
-- Tab 走 DSH 官方的插入通道（`captureInsertion` + `insertText`，带版本守卫），所以是一次**可撤销**的普通编辑，不是替换草稿。
-- 拿不准时模型会输出空串——宁可不提示，也不猜一句驴唇不对马嘴的。
+如果使用自定义 Web profile，请替换命令中的 `web`。按 DSH 提示重新加载对应实例，刷新页面，打开侧栏 **插件 → 已安装 → 输入预测 → 设置**。也可以搜索包名 `dsh-input-prediction`。
 
-## 安装
+**从上游版升级**　如果已安装 npm 上的上游版 `0.2.0`，在原 Web profile 中选择上面一条 GitHub 安装命令运行，即可切换到本仓库的 `0.2.1`，保留开关和推荐条数。两者的包名都是 `dsh-input-prediction`，只写包名会安装 npm 上的上游版。
 
-```bash
-# 从插件市场：设置 → 插件市场 → 搜「输入预测」
-dsh plugin --profile desktop add dsh-input-prediction          # npm
-dsh plugin --profile desktop add https://github.com/fishcg/dsh-input-prediction   # GitHub
+**从 GitHub 更新**　重复执行相同的 `#main` 命令可能仍会使用旧提交。请从[提交记录](https://github.com/Duuck-D/dsh-input-prediction/commits/main)复制目标提交的 40 位完整 SHA，把开发版命令中 `#` 后的 `main` 换成这串字符，再执行安装命令。重新加载后可在插件详情页核对版本号。
 
-# 本地开发（本机就是这样装的）
-dsh plugin --profile desktop add link:/Users/fish/dsh-input-prediction
+已有本仓库源码时，也可在源码目录执行以下命令。请保留生成的安装包，方便日后重装。
+
+```sh
+npm pack --ignore-scripts
+dsh plugin --profile web add ./dsh-input-prediction-0.2.1.tgz
 ```
 
-插件由两个半区组成：
+卸载时运行 `dsh plugin --profile web remove dsh-input-prediction`，偏好文件会保留。需要重装时，在同一 profile 中再次执行 GitHub 或本地包的安装命令。
 
-| 半区 | 文件 | 职责 |
-| --- | --- | --- |
-| 宿主 | `lib/index.js` | 注册 `/dsh-input-prediction/{hello,predict,suggest,settings,telemetry,transcript}` 路由；从 `sessionQuery` 读会话、调 `llm.stream` 做流式补全、生成推荐候选、读写用户偏好 |
-| 客户端 | `lib/client.js` | 找到 composer 的 Lexical 输入框，停顿后请求预测，把灰字画在光标处；回答结束请求推荐并画在输入框上方；接管 Tab；注册「插件设置」里的标签页 |
+## 两种提示怎么用
 
-客户端半区是手写 CJS + 纯 DOM（不 import 任何 `@deepseek-ai` 的值，只经 `exports.inject` 取服务、`require('react')` 取平台 React），零构建。
+**灰字补全**　在非空草稿末尾停顿约 320 毫秒。出现灰字后，按 Tab 只插入看得见的文字，仍可编辑或撤销。移动光标、切换会话或改写草稿后，过期提示会消失。输入法组词、选择命令或文件时，Tab 留给原有操作。
 
-## 回复后推荐（建议气泡）
+![输入「帮我给这个表格」后，按 Tab 补上灰字「增加批量导入功能」](assets/ghost-completion.png)
 
-- **时机**：这一轮回答**结束之后**（内核 `uiSession.sessionStatus` 的 `running` 从 true 变 false）且草稿为空时请求一次；页面刚打开、草稿为空时也会为最近一轮补一次。
-- **回答进行中不出候选**：还在思考、正在跑工具、正在流式输出时，候选（`renderChips()`/`requestChips()` 里的 `turnRunning()`）一律收起、不请求。灰字不受这条限制，见下节。
-- **点一下 = 直接发送**：候选按钮 → `setDraft(text)` → 等编辑器投影落地（60ms 轮询，最多 1.5s）→ `submit()`。不成功会记 `client:chip-send-failed`，不会发出空消息。
-- **收起**：右下角的 `×` 收起本批（记 `client:chips-dismissed`）；开始打字、正在回答、切换会话也会自动隐藏。
-- **一轮一次**：同一「对话版本」只请求一次，结果按 `contextEpoch` 校验，过期结果直接丢弃（不会把上一轮的候选贴到新对话上）。
-- 候选文本不超过 `chipMaxChars`（默认 40 字），最多 `chipCount` 条。
+**回复后推荐**　回答结束且草稿为空时，点候选直接发送，点 × 收起本批。可在设置里选择最多显示 1、2 或 3 条。点击后插件会再次检查会话、草稿和附件，避免误发刚输入的文字。
 
-## 设置面板
+![回答结束后出现「给个示例文件」「再测一下空文件」「列出改动的文件」三条推荐](assets/reply-chips.png)
 
-入口：**设置 → 内置插件 → 「输入预测」标签页**（客户端注册到官方槽 `settings.plugins.tab`，`order: 20`）。
+**设置**　在插件详情页分别切换两项功能，保存后当前页面立即生效。下图和上面的输入框都来自 DSH 0.4 Web，示例使用本地模拟模型。
 
-| 项 | 默认 | 说明 |
-| --- | --- | --- |
-| 输入框灰字补全 | 开 | 关掉后不再请求预测、不画灰字、Tab 也不接管 |
-| 回复后推荐 | 开 | 关掉后不再请求推荐，已有气泡立即收起 |
-| 推荐条数 | 3 | 1 / 2 / 3 分段按钮 |
+![输入预测设置页，灰字补全和回复后推荐均已开启，推荐条数设为 3](assets/settings.png)
 
-- 面板里改的值写进 `$DSH_HOME/input-prediction.settings.json`（`settingsFile` 可改路径），**立即生效**，不用刷新页面，也不用重启桌面端。
-- 优先级：**用户偏好文件 > patch 里的默认值**。也就是说 `cordis.patch.yml` 里的 `completionEnabled/chipsEnabled/chipCount` 只是「出厂默认」，用户在面板里选过之后以文件为准（删掉那个 json 就回到默认）。
-- 写盘是「写 `.tmp` 再 `renameSync`」，不会写坏。
+### 和 Codex 订阅一起用
 
-## 怎么确认它在跑
+使用 [dsh-codex-subscription](https://github.com/WSL043/dsh-codex-subscription) 时，在 **设置 → Codex 订阅 → 模型** 中打开「输入预测（Beta）」，然后切换到该插件提供的 GPT 模型。以下行为已用该插件 3.6.4、3.7.0 两版客户端和模拟服务验证。
 
-```bash
-tail -f /tmp/dsh-input-prediction.log        # 把 debugLog 打开时才有
-```
+- **空草稿**由 Codex 订阅处理。按 Tab 或点击它的建议只会填入草稿，仍需自己发送。本插件暂停回复后推荐，若账号没有预测权限或模型没有返回建议，输入框就保持空白。
+- **已经输入文字**时，本插件继续提供灰字续写。接受 Codex 的建议后，先修改草稿才会触发新的续写。
+- 关闭订阅插件的预测开关，或切换到其他提供方，本插件就会按照自己的设置提供推荐。即使模型同名，也按当前提供方判断。两边的开关互相独立。
 
-日志按行 JSON，看到这些就说明链路是通的：
+## 模型和隐私
 
-| 事件 | 含义 |
-| --- | --- |
-| `client:ready` | 客户端半区已加载（页面里） |
-| `client:host-contact` | 客户端拿到了宿主路由与三个开关 |
-| `client:settings-tab` | 设置标签页注册结果（`{ok:true}` = 已挂进「插件设置」） |
-| `client:settings-updated` | 用户在面板里改了设置 |
-| `client:chips` | 拿到了推荐候选（带 `visible` 与屏幕矩形，能看出有没有真的画出来） |
-| `client:chips-failed` / `client:chip-send` / `client:chip-send-failed` | 推荐请求失败 / 点了候选并发送 / 发送没成功 |
-| `predict` | 收到一次预测请求（带草稿） |
-| `context` / `suggest-context` | 从会话里取了多少条上下文 |
-| `stream-done` | 模型这一次的 finish 原因、思考增量、原文 |
-| `predict-done` / `suggest-done` | 最终建议 / 推荐候选与耗时 |
-| `client:accept` | 用户按了 Tab，`detail.how` 为 `insertText`（官方通道）或 `setDraft`（回退） |
-| `settings` / `settings-updated` | 宿主侧读到的偏好与落盘结果 |
+- 默认优先使用当前会话的模型，没有会话选择时使用 DSH 默认模型。模型不支持关闭推理时，插件会选择它支持的最低强度。无需另填密钥。
+- 上下文只取当前会话里你输入的文字和助手展示的回答。以 `/` 开头的草稿会跳过补全。插件能识别部分密钥格式，仍可能漏掉敏感信息。处理机密内容前，请关闭两项功能。如果同时使用 Codex 订阅，也请关闭它的预测。
+- 只有通过 DSH Web 鉴权的所有者可以调用插件接口。此分支移除了读取会话正文和上报客户端事件的调试接口。诊断日志默认关闭，开启后只记录时间、事件、状态与耗时。
+- 开关和推荐条数保存在 `$DSH_HOME/input-prediction.settings.json`，优先于配置里的默认值。多个 profile 共用一个 `DSH_HOME` 时，默认共用这份偏好。
 
-页面控制台（如果开着 DevTools）另有一份：`[input-prediction]` 前缀。
+### 自定义模型与上下文
 
-## 配置
-
-配置写在 `cordis.patch.yml` 里（或 profile 的 `cordis.patch.yml` 里同 id 覆盖）：
+可在 Web profile 的 `cordis.patch.yml` 中按插件 id 覆盖配置。以下示例让补全只使用草稿，不发送对话历史，也会停用依赖历史的回复后推荐。
 
 ```yaml
-- insert:
-    - id: dsh-input-prediction
-      name: dsh-input-prediction
-      config:
-        enabled: true
-        provider: ''
-        model: ''
-        reasoningEffort: 'off'
-        maxTokens: 160
-        temperature: 0.3
-        contextMessages: 16
-        contextChars: 600
-        maxSuggestionChars: 60
-        styleHint: ''
-        # —— 下面这些是「出厂默认」，用户偏好文件优先 ——
-        completionEnabled: true
-        chipsEnabled: true
-        chipCount: 3
-        chipMaxChars: 40
-        chipsMaxTokens: 320
-        chipsTemperature: 0.7
-        settingsFile: ''
-        debugLog: ''
+- id: dsh-input-prediction
+  config:
+    contextMessages: 0
 ```
 
-| 键 | 默认 | 说明 |
+如已配置同一 id，请合并到现有的 `config`。更改后重新载入对应 profile。完整默认值见 [cordis.patch.yml](cordis.patch.yml)。
+
+| 想调整的内容 | 配置项 | 默认值 |
 | --- | --- | --- |
-| `enabled` | `true` | 总开关。`false` 时客户端拿到 `hello` 后直接不工作 |
-| `provider` / `model` | `''` | 留空 = 跟随「默认模型」设置（`agent-default-model`） |
-| `reasoningEffort` | `off` | `off`/`low`/`high`/`max`，`''` = 跟随 provider。**别改成 high**：修补全是「续写十几个字」，一开思考 `maxTokens` 全被吃光，返回空文本 |
-| `maxTokens` | `160` | 灰字建议都很短，够用 |
-| `temperature` | `0.3` | 想更放飞就调高 |
-| `contextMessages` | `16` | 喂给模型的最近消息条数 |
-| `contextChars` | `600` | 单条消息截断长度 |
-| `maxSuggestionChars` | `60` | 灰字建议文本上限（超出会被砍） |
-| `styleHint` | `''` | 追加到系统提示词的口吻要求，比如「简短、别用问号」 |
-| `completionEnabled` | `true` | 出厂默认：灰字补全（面板里可改，改了以文件为准） |
-| `chipsEnabled` | `true` | 出厂默认：回复后推荐 |
-| `chipCount` | `3` | 出厂默认：推荐条数（夹到 1–3） |
-| `chipMaxChars` | `40` | 单条候选的长度上限（夹到 8–120） |
-| `chipsMaxTokens` | `320` | 生成候选的 token 预算（夹到 64–1024） |
-| `chipsTemperature` | `0.7` | 生成候选的温度（夹到 0–1.5）；比灰字更发散一点 |
-| `settingsFile` | `''` | 用户偏好文件路径，空 = `$DSH_HOME/input-prediction.settings.json` |
-| `debugLog` | `''` | 诊断日志路径（默认关）；超 1MB 自动清空 |
+| 固定预测模型 | 一起填写 `provider` 和 `model` | 均留空，跟随会话 |
+| 上下文范围 | `contextMessages`、`contextChars` | 最近 16 条，每条最多 600 字符 |
+| 灰字和单条推荐的长度 | `maxSuggestionChars`、`chipMaxChars` | 60、40 个字符 |
+| 续写风格 | `styleHint` | 留空。填写的要求也会发给模型 |
+| 请求超时 | `requestTimeoutMs` | 20000 毫秒 |
+| 偏好文件和日志位置 | `settingsFile`、`debugLog` | 默认偏好文件，关闭日志 |
 
-配置改动要**重新载入一次 patch 层**才生效：动一下 profile 的 `cordis.patch.yml`（保存即触发一次 live reload，已验证会重新读入本插件的 bundle patch），或者重启 DSH 桌面端。
+## 常见问题
 
-## 交互细节
+**为什么没有灰字？** 先确认会话已选模型、光标在末尾，输入框里没有附件、引用或打开的菜单。插件会跳过过长的草稿（约 4000 个汉字）。模型也可能返回空结果。同一轮相同草稿的结果在内存中缓存 60 秒，请求失败后会暂停重试 15 秒。
 
-- **触发（灰字）**：草稿**至少打了一个字**、停顿约 320ms 后发一次预测；相邻请求至少间隔 650ms；切换会话/发送消息/回答结束都会重新评估。
-- **回答进行中也预测灰字**：内核 `uiSession.sessionStatus` 的 `running` 为真时（思考、跑工具、流式输出），只要草稿非空就照常预测、照常画——用户打了第一个字就该看到提示，不必等回答写完；草稿为空的那条门禁仍然生效，所以回答期间不会凭空猜「下一条」。`turnRunning()` 拿不到内核状态时退回 `[data-streaming]`。
-- **展示（灰字）**：只有「光标在草稿末尾 + 草稿非空 + 输入框已聚焦 + 没开斜杠菜单 + 不在中文输入法组合中 + 建议非空」时才画；灰字**会换行**：光标这一行写满（右边剩不到 24px）就从下一行行首接着画，最多占 `MAX_GHOST_LINES`（3）行或到卡片下沿为止；塞不下的部分不显示——**显示多少就插入多少**。草稿空着时那块地方归占位文案和推荐候选，不画灰字。
-- **Tab**：仅当上面这些条件都成立时才被接管（`preventDefault`），否则 Tab 保持原样。斜杠/`@` 菜单打开时 Tab 仍然是「选中菜单项」。
-- **切换会话**：`tick()` 发现当前会话变了就 `bumpContext()`——灰字、候选、缓存、上下文版本全部作废，不会把上一个会话的推荐带过来。
-- **缓存**：同一「会话 + 上下文版本 + 草稿」60 秒内不重复请求；空结果同样进缓存，所以对着空输入框发呆不会反复问模型；请求失败有 15 秒冷却。
-- **上下文版本（`contextEpoch`）**：草稿从非空变空（发出去了）、回答开始/结束、页面重新绑定会话时都会 +1，旧提示与旧候选一并作废。
+**为什么没有推荐？** 确认回答已经结束、没有待发送消息，且 `contextMessages` 大于 0。若使用 Codex 订阅，请检查它的「输入预测（Beta）」开关。
 
-## 排障
+开发者可在仓库运行 `npm test`。安装 DSH、pnpm 和 Chrome 后，运行 `npm ci --ignore-scripts` 和 `npm run test:web` 即可用临时 Web 配置和模拟模型验证。
 
-| 现象 | 先看什么 |
-| --- | --- |
-| 完全没有灰字 | `client:ready` 有没有出现；没有就是客户端 bundle 没加载（重启桌面端 / 硬刷新页面） |
-| `client:ready` 有、但从不预测 | `client:host-contact` 是否成功；失败说明路由不可达，或灰字开关被关掉了 |
-| `predict` 有、`predict-done` 的 `suggestion` 是空串 | 看同一条 `stream-done` 的 `rawChars`：0 且 `reasoningChars>0` = 思考吃掉了预算（`reasoningEffort` 应为 `off`）；0 且都为 0 = 模型这次选择不说 |
-| 回答写完了但没有推荐气泡 | `client:chips` 有没有出现：没出现 = 请求没发（草稿非空/正在回答/开关关了）；出现了但 `visible:false` = 槽位与卡片都不可用（看 `client:chips-dock` 是不是 `{ok:false}`） |
-| 气泡和别的面板叠在一起 | `client:chips` 的 `rect` 宽度接近卡片宽度（≈`卡片宽-24`）= 走的是**兜底浮层**，说明 `client:chips-dock` 没注册成功（`slots` 服务不可用） |
-| 点了候选没发出去 | `client:chip-send-failed` 的 `reason`：`no input shell` = 拿不到输入壳；`draft not set` = `setDraft` 没落地（在 1.5s 内） |
-| 「插件设置」里没有「输入预测」 | `client:settings-tab`：`{ok:false,reason:'slots unavailable'}` = `ctx.get('slots')` 一直拿不到（设置 UI 未加载） |
-| 报 `DeepSeek Messages transport failed` | 消息 `content` 必须是**内容块数组**（`[{type:'text',text}]`），传字符串会在 transport 里炸成这个笼统错误 |
-| 灰字压在正文上 | 光标矩形退化（Lexical 选区停在块级边界）——`lastCharRect()` 就是为这个兜底的 |
-
-## 开发
-
-两个半区都能**热重载**，不必重启桌面端：
-
-- 客户端：`lib/client.js` 是每次请求现取的（`no-cache`），改完约 1 秒页面就会加载新版本（`client:ready` 会再报一次）。热重载会留下旧实例，所以代码里有「实例卫生」（`INSTANCE_SLOT` 令牌 + `sweepStaleDom()` + `sweepForeignDom()` + `isStale()`），新实例上线时会清掉旧实例画的浮层。
-- 宿主：默认不监听模块改动。要让 `lib/index.js` 改完即生效，在 profile 的 `cordis.patch.yml` 里加：
-
-  ```yaml
-  - id: hmr
-    name: "@deepseek-ai/dsh-hmr"
-    config:
-      base: /Users/fish/dsh-input-prediction
-      root: ["."]
-  ```
-
-  它靠 `@deepseek-ai/dsh-hmr` 的 `partialReload()`：插件模块既是改动文件又是入口模块，于是 `apply()` 会重跑。**这台机器上开发完已经删掉了**（profile 里不留开发期配置）；要再改宿主半区，把这段加回去、或者重启一次桌面端即可。
-
-- 安全：所有路由都走同源 + 回环 Host + 宿主信任栅栏（`ctx.connection.requestRejection`），所以**只能从页面里调用**——用 curl 打永远是 `401`（这也正好可以当「路由有没有注册」的探针：`404` = 没注册，`401` = 注册了但被拦）。
-
-## 卸载
-
-```bash
-dsh plugin --profile desktop remove dsh-input-prediction
-rm -f ~/.dsh/input-prediction.settings.json    # 顺手删掉用户偏好
-```
-
-## 已知边界
-
-- 灰字只在**光标位于草稿末尾**时预测；光标在中间时不打扰。
-- 灰字一次只预测「紧接着的后续文字」，不做多行/多候选。
-- 输入法（IME）组合期间不显示、不接管 Tab。
-- 灰字超长时按可用宽度截断显示，Tab 插入的是**截断后**的文本。
-- 推荐气泡挂官方槽位 **`conversation.input.dock`**（composer 卡片正上方、卡片外、**占布局**），用一个 5 行的 React 壳（`ChipsDock`）当挂载点，气泡本身仍是命令式 DOM。所以它不会和同位置的面板（genui / btw / 排队条）叠在一起；槽位没挂上时（`slots` 服务拿不到）会退化成自绘浮层，这时才可能重叠。
-- 推荐候选只按当前对话生成，不读你的历史会话库。
-
-## License
-
-MIT © 2026 [fishcg](https://github.com/fishcg)
+[MIT 许可](./LICENSE) · © 2026 [fishcg](https://github.com/fishcg/dsh-input-prediction)
